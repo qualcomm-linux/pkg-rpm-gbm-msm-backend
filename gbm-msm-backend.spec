@@ -1,4 +1,4 @@
-%global gbm_ver 1.2.6
+%global gbm_ver 1.2.12
 
 Summary:        Mesa GBM backend for Qualcomm MSM/Adreno platforms
 Name:           gbm-msm-backend
@@ -7,12 +7,6 @@ Release:        1%{?dist}
 License:        BSD-3-Clause-Clear
 URL:            https://github.com/qualcomm-linux/gbm-msm-backend
 Source0:        https://github.com/qualcomm-linux/gbm-msm-backend/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
-# Upstream meson.build shells out to Debian's dpkg-architecture to compute
-# the install libdir, which doesn't exist on RPM-based distros. Use Meson's
-# own prefix/libdir options instead.
-# Temporary workaround for RPM packaging.
-# Remove once upstream Meson files are updated.
-Patch0:         gbm-msm-backend-fix-libdir.patch
 
 BuildRequires:  gcc
 BuildRequires:  meson >= 0.50
@@ -45,7 +39,7 @@ Header file for building software against the Mesa GBM backend for
 Qualcomm MSM/Adreno platforms.
 
 %prep
-%autosetup -n %{name}-%{version} -p1
+%autosetup -n %{name}-%{version}
 
 %build
 %meson
@@ -53,16 +47,27 @@ Qualcomm MSM/Adreno platforms.
 
 %install
 %meson_install
-install -Dm644 src/gbm_msm.h %{buildroot}%{_includedir}/gbm_msm.h
 
 %files
 %license LICENSE
 %{_libdir}/gbm/msm_gbm.so
-%{_libdir}/gbm/default_fmt_alignment.xml
+%{_libdir}/gbm/msm-kms_gbm.so
+%{_sysconfdir}/gbm/default_fmt_alignment.xml
 
 %files devel
 %{_includedir}/gbm_msm.h
 
 %changelog
+* Tue Dec 29 2026 Qualcomm Linux <noreply@qualcomm.com> - 1.2.12-1
+- Bump to upstream v1.2.12.
+- Drop gbm-msm-backend-fix-libdir.patch: upstream now resolves the backend
+  install path via gbm's gbmbackendspath pkg-config variable instead of
+  shelling out to Debian's dpkg-architecture, and installs gbm_msm.h via
+  meson's own install_headers(), so both RPM-packaging workarounds are
+  obsolete upstream.
+- Update %%files: default_fmt_alignment.xml now installs under
+  %%{_sysconfdir}/gbm (was %%{_libdir}/gbm); add the new msm-kms_gbm.so
+  compatibility symlink installed by upstream via install_symlink().
+
 * Thu Aug 20 2026 Qualcomm Linux <noreply@qualcomm.com> - 1.2.6-1
 - Initial RPM packaging of gbm-msm-backend
